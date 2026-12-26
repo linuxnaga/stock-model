@@ -1,9 +1,11 @@
-"""Command line: `python -m stock_model backtest` or `python -m stock_model predict`."""
+"""Command line: `python -m stock_model` with `backtest`, `predict`, `log` or `score`."""
 
 import argparse
 from pathlib import Path
 
-from . import volatility
+import pandas as pd
+
+from . import live, volatility
 from .data import load
 from .evaluate import make_models, summarise, walk_forward
 from .features import make_dataset, make_features
@@ -11,18 +13,28 @@ from .features import make_dataset, make_features
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="stock_model")
-    parser.add_argument("command", choices=["backtest", "predict"])
+    parser.add_argument("command", choices=["backtest", "predict", "log", "score"])
     parser.add_argument("--target", choices=["direction", "volatility"], default="direction")
     parser.add_argument("--source", default="yahoo", help="yahoo, arch, or a CSV path")
     parser.add_argument("--first-test-year", type=int, default=2005)
     parser.add_argument("--last-test-year", type=int, help="ignore all data after this year")
     parser.add_argument("--baseline", help="compare against this forecaster in a backtest")
     parser.add_argument("--out", help="write the daily out-of-sample forecasts to this CSV")
+    parser.add_argument("--log", default="forecasts.csv", help="record of live volatility forecasts")
     args = parser.parse_args()
+
+    if args.command == "score":
+        print(live.score(live.read_log(Path(args.log))))
+        return
 
     prices = load(args.source)
     if args.last_test_year:
         prices = prices[prices.index.year <= args.last_test_year]
+    if args.command == "log":
+        log = live.update(Path(args.log), prices, pd.Timestamp.now(tz="UTC"))
+        print(log.iloc[-1].to_string())
+        return
+
     if args.target == "volatility":
         features, targets = volatility.make_dataset(prices)
         backtest, score = volatility.walk_forward, volatility.summarise
