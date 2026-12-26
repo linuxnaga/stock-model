@@ -25,7 +25,9 @@ def make_features(prices: pd.DataFrame) -> pd.DataFrame:
     out["range"] = np.log(high / low) / vol20
     out["close_in_range"] = ((close - low) / (high - low)).where(high > low, 0.5)
     out["rsi14"] = gain / move
-    out["volume_z"] = (log_volume - log_volume.rolling(20).mean()) / log_volume.rolling(20).std()
+    # Yahoo sometimes reports zero volume; treat such a day as normal instead of losing 20 days.
+    recent = log_volume.rolling(20, min_periods=15)
+    out["volume_z"] = ((log_volume - recent.mean()) / recent.std()).where(log_volume.notna(), 0.0)
     return out
 
 
