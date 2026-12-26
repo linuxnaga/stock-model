@@ -52,7 +52,7 @@ the first two rows, which are each against `har_vix`.
 
 `forecasts.csv` holds real forecasts, each saved before its session opened and never changed afterwards.
 A GitHub job (`daily-forecast.yml`) adds the next one after each close and fills in finished results.
-It runs only while `main` is the repository's default branch. See the score with
+GitHub runs it from the repository's default branch, and it always updates `main`. See the score with
 `python -m stock_model score`; it starts after 20 finished sessions.
 
 ## Direction results
