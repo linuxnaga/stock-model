@@ -31,6 +31,13 @@ def test_features_do_not_use_future_prices():
     pd.testing.assert_frame_equal(before, after)
 
 
+def test_a_day_without_volume_drops_no_days():
+    prices = fake_prices()
+    expected = len(make_dataset(prices)[0])
+    prices.iloc[1000, prices.columns.get_loc("volume")] = 0
+    assert len(make_dataset(prices)[0]) == expected
+
+
 def test_target_is_the_next_session():
     prices = fake_prices()
     _, targets = make_dataset(prices)

@@ -1,4 +1,4 @@
-"""Load daily S&P 500 prices as a frame with high, low, close and volume columns."""
+"""Load daily S&P 500 prices: high, low, close, volume and, where available, the VIX close."""
 
 import json
 import time
@@ -25,7 +25,7 @@ def parse_yahoo(payload: dict, now: pd.Timestamp | None = None) -> pd.DataFrame:
 
 
 def clean(frame: pd.DataFrame) -> pd.DataFrame:
-    frame = frame[COLUMNS].astype(float).dropna(subset=["high", "low", "close"])
+    frame = frame[[c for c in [*COLUMNS, "vix"] if c in frame]].astype(float).dropna(subset=["high", "low", "close"])
     frame = frame[~frame.index.duplicated(keep="last")].sort_index()
     frame.index.name = "date"
     if frame.empty:
@@ -58,14 +58,17 @@ def load_arch() -> pd.DataFrame:
 
 
 def load_csv(path: str) -> pd.DataFrame:
-    """CSV with date, high, low, close and volume columns, in any letter case."""
+    """CSV with date, high, low, close, volume and optionally vix columns, in any letter case."""
     frame = pd.read_csv(path).rename(columns=str.lower)
     return clean(frame.set_index(pd.to_datetime(frame.pop("date"))))
 
 
 def load(source: str) -> pd.DataFrame:
     if source == "yahoo":
-        return load_yahoo()
+        prices = load_yahoo()
+        # Carry the last VIX close over a short gap only.
+        vix = load_yahoo(symbol="^VIX")["close"]
+        return prices.assign(vix=vix.reindex(prices.index).ffill(limit=3))
     if source == "arch":
         return load_arch()
     return load_csv(source)
