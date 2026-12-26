@@ -10,22 +10,43 @@ Research code, not investment advice.
 ## Volatility results
 
 The swing is the day's high over its low, counting the previous close so that overnight gaps are
-included. Test days are 2019-01-02 to 2026-12-24 (2,007 days). Settings and the main model were
-fixed on data up to 2018, before scoring any volatility forecast on later years.
+included. Test days are 2019-01-02 to 2026-12-24 (2,007 days).
 
 | Forecaster | Variation explained (R², log swing) | Error against the best baseline (95% interval) | Calls a bigger-than-usual day correctly |
 |---|---|---|---|
 | Average of the last 20 days (baseline) | 29% | 23% more | 68.7% |
 | Weighted recent average (best baseline) | 42% | | 73.1% |
-| HAR regression | 44% | 3% less (1 to 5) | 73.8% |
-| **HAR regression with VIX (main model)** | **49%** | **11% less (8 to 15)** | **75.5%** |
-| Gradient boosting with VIX | 49% | 12% less (8 to 15) | 76.2% |
+| `har_vix`: recent swings and VIX (first version) | 49% | 11% less (8 to 15) | 75.5% |
+| **`full`: the main model** | **56%** | **23% less (19 to 27)** | **77.1%** |
 
 Error is mean squared error of the log swing. "Bigger than usual" means above the median swing of the
-past year; always answering "no" would be right 51.5% of the time. The main model beat the best
-baseline's error in every year from 2019 to 2026. The VIX closes 15 minutes after the stock market,
-so the forecast is available then, not at 4:00 pm New York time. This forecasts the size of a move,
-not which way it goes.
+past year; always answering "no" would be right 51.5% of the time. The main model has 13% less error
+than the first version (9 to 17), and less in every year from 2019 to 2026.
+
+Every choice was made on 2005-2018 and committed before running 2019 onward. The first version had
+already been scored on those later years, so they are not a perfectly fresh test. Only forecasts
+recorded from now on would be.
+
+The VIX closes 15 minutes after the stock market, so the forecast is available then, not at 4:00 pm
+New York time. This forecasts the size of a move, not which way it goes.
+
+### What helped and what did not (2005-2018)
+
+An idea was kept if it cut error by at least 0.5% with a 99% interval above zero. The first three
+rows were tested first, with a 95% interval. Gains are measured with the earlier ones in place, except
+the first two rows, which are each against `har_vix`.
+
+| Idea | Change in error | Kept |
+|---|---|---|
+| Fed, inflation and jobs report days | 1.9% less | yes |
+| 9-day and 3-month VIX | 3.5% and 2.2% less (from 2009) | yes |
+| Averaging with gradient boosting | no clear change | no |
+| Recent trend and drawdown | 3.7% less | yes |
+| Half days, year end, days after a break | 1.8% less | yes |
+| Size of today's rise | 0.8% less | yes |
+| Day of the week | 0.4% less | no, too small |
+| Options expiry, volume, shape of the day, VIX change and curvature, 6-month VIX, VVIX, SKEW, Nasdaq VIX, bond volatility (MOVE) | no clear change | no |
+| Shorter or weighted training history, correcting recent bias | no clear change | no |
 
 ## Direction results
 
@@ -59,12 +80,15 @@ python -m stock_model predict
 python -m pytest
 ```
 
-Prices come from Yahoo Finance (`^GSPC` and `^VIX`, from 1990). `--source arch` uses an offline 1999-2018 sample without VIX,
+Prices come from Yahoo Finance (`^GSPC` and `^VIX` from 1990,
+`^VIX3M` from 2006, `^VIX9D` from 2011). `--source arch` uses an offline 1999-2018 sample without VIX,
 and `--source prices.csv` reads your own file. Price data is not stored in this repository.
 
 ## How it works
 
 - `volatility.py`: the volatility features, models, baselines and scoring.
+- `events.py`, `events.csv`: planned Fed, CPI and jobs report dates, and market holidays. The list ends in
+  late 2027 and must be extended before then; `predict` stops with an error once it runs out.
 - `features.py`: 17 direction features known at the day's close, covering recent returns, momentum, moving
   averages, volatility, trading range and volume.
 - `evaluate.py`: the direction models, baselines, yearly refitting and scoring.
