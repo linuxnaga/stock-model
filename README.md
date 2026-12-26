@@ -48,6 +48,19 @@ the first two rows, which are each against `har_vix`.
 | Options expiry, volume, shape of the day, VIX change and curvature, 6-month VIX, VVIX, SKEW, Nasdaq VIX, bond volatility (MOVE) | no clear change | no |
 | Shorter or weighted training history, correcting recent bias | no clear change | no |
 
+A second round tested 25 more ideas on top of the main model, and none passed. The largest gain was 0.45%,
+too small and not clear. They were:
+
+- **Other markets:** swings in the Nasdaq, small caps, banks, technology and the SPY fund; moves in gold,
+  the dollar, the yen and interest rates; credit stress; oil and gold volatility indexes; and how far
+  sectors move apart.
+- **Different uses of existing data:** longer memory, how erratic swings are, volatility of returns, the
+  previous day's shape, VIX against its own average, a curved VIX term, and VIX or its curve combined with
+  events, today's return or today's swing.
+- **Calendar:** earnings season and time of year.
+
+The free daily data looks close to used up. Prices from within the day are the likeliest next gain.
+
 ### Live record
 
 `forecasts.csv` holds real forecasts, each saved before its session opened and never changed afterwards.
