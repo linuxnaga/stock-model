@@ -69,9 +69,10 @@ def load(source: str) -> pd.DataFrame:
     if source == "yahoo":
         prices = load_yahoo()
         for name, symbol in VIX_SYMBOLS.items():
-            # Carry the last close over a short gap only.
-            closes = load_yahoo(symbol=symbol)["close"]
-            prices[name] = closes.reindex(prices.index).ffill(limit=3)
+            closes = load_yahoo(symbol=symbol)["close"].reindex(prices.index)
+            # Carry the last close over a short gap, but never pass off an old one as the latest.
+            prices[name] = closes.ffill(limit=3)
+            prices.loc[prices.index[-1], name] = closes.iloc[-1]
         return prices
     if source == "arch":
         return load_arch()

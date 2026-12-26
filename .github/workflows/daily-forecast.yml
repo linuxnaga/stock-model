@@ -1,0 +1,44 @@
+name: Daily volatility forecast
+
+on:
+  schedule:
+    # After the close in New York, with a second try before the next open. Repeats change nothing.
+    - cron: "37 22 * * 1-5"
+    - cron: "17 11 * * 1-6"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-forecast
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m stock_model log
+      - name: Save the log
+        if: always()
+        run: |
+          [ -f forecasts.csv ] || exit 0
+          git add forecasts.csv
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update live forecasts"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Show the score
+        if: always()
+        run: |
+          { echo '```'; python -m stock_model score; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

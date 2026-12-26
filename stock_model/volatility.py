@@ -149,7 +149,8 @@ def predict_next(prices: pd.DataFrame) -> tuple[pd.Timestamp, float, dict]:
     latest = make_features(prices).iloc[[-1]]
     if latest[EVENTS].isna().any(axis=None):
         raise ValueError("the next session is outside the dates in events.csv; extend that file")
-    if latest[required(prices)].isna().any(axis=None):
+    curve = [f"{name}_gap" for name in ("vix9d", "vix3m") if name in prices]
+    if latest[required(prices) + curve].isna().any(axis=None):
         raise ValueError("the latest day has missing features; cannot predict")
     features, targets = make_dataset(prices)
     row = np.expm1(np.exp(forecast(features, targets["log_swing"], latest).iloc[0]))

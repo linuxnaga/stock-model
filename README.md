@@ -48,6 +48,13 @@ the first two rows, which are each against `har_vix`.
 | Options expiry, volume, shape of the day, VIX change and curvature, 6-month VIX, VVIX, SKEW, Nasdaq VIX, bond volatility (MOVE) | no clear change | no |
 | Shorter or weighted training history, correcting recent bias | no clear change | no |
 
+### Live record
+
+`forecasts.csv` holds real forecasts, each saved before its session opened and never changed afterwards.
+A GitHub job (`daily-forecast.yml`) adds the next one after each close and fills in finished results.
+It runs only while `main` is the repository's default branch. See the score with
+`python -m stock_model score`; it starts after 20 finished sessions.
+
 ## Direction results
 
 Each year is predicted by models trained only on earlier data. Model settings were fixed using
@@ -92,5 +99,6 @@ and `--source prices.csv` reads your own file. Price data is not stored in this 
 - `features.py`: 17 direction features known at the day's close, covering recent returns, momentum, moving
   averages, volatility, trading range and volume.
 - `evaluate.py`: the direction models, baselines, yearly refitting and scoring.
+- `live.py`: saves live forecasts, refuses late ones and scores finished ones.
 - `tests/`: check that changing future prices never changes past features or predictions, and that the
   evaluations do find a signal when one is planted.
