@@ -16,6 +16,7 @@ def main() -> None:
     parser.add_argument("--source", default="yahoo", help="yahoo, arch, or a CSV path")
     parser.add_argument("--first-test-year", type=int, default=2005)
     parser.add_argument("--last-test-year", type=int, help="ignore all data after this year")
+    parser.add_argument("--baseline", help="compare against this forecaster in a backtest")
     parser.add_argument("--out", help="write the daily out-of-sample forecasts to this CSV")
     args = parser.parse_args()
 
@@ -33,7 +34,7 @@ def main() -> None:
         predictions = backtest(features, targets, args.first_test_year)
         dates = predictions["target_date"]
         print(f"Out-of-sample days {dates.min():%Y-%m-%d} to {dates.max():%Y-%m-%d}")
-        print(score(predictions).round(4).to_string())
+        print(score(predictions, **({"baseline": args.baseline} if args.baseline else {})).round(4).to_string())
         if args.out:
             Path(args.out).parent.mkdir(parents=True, exist_ok=True)
             predictions.to_csv(args.out)
@@ -41,7 +42,7 @@ def main() -> None:
 
     if args.target == "volatility":
         day, usual, forecasts = volatility.predict_next(prices)
-        print(f"Forecast high-to-low swing for the session after {day:%Y-%m-%d}")
+        print(f"Forecast high-to-low swing for {day:%Y-%m-%d}")
         print(f"  median of the past year = {usual:.2%}")
         for name, swing in forecasts.items():
             print(f"  {name:<13} {swing:.2%}")

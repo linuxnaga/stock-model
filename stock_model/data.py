@@ -1,4 +1,4 @@
-"""Load daily S&P 500 prices: high, low, close, volume and, where available, the VIX close."""
+"""Load daily S&P 500 prices: high, low, close, volume and, where available, VIX closes."""
 
 import json
 import time
@@ -10,6 +10,8 @@ import pandas as pd
 COLUMNS = ["high", "low", "close", "volume"]
 YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/"
 NEW_YORK = "America/New_York"
+# Expected volatility over the next 30 days, 9 days (from 2011) and 3 months (from 2006).
+VIX_SYMBOLS = {"vix": "^VIX", "vix9d": "^VIX9D", "vix3m": "^VIX3M"}
 
 
 def parse_yahoo(payload: dict, now: pd.Timestamp | None = None) -> pd.DataFrame:
@@ -25,7 +27,7 @@ def parse_yahoo(payload: dict, now: pd.Timestamp | None = None) -> pd.DataFrame:
 
 
 def clean(frame: pd.DataFrame) -> pd.DataFrame:
-    frame = frame[[c for c in [*COLUMNS, "vix"] if c in frame]].astype(float).dropna(subset=["high", "low", "close"])
+    frame = frame[[c for c in [*COLUMNS, *VIX_SYMBOLS] if c in frame]].astype(float).dropna(subset=["high", "low", "close"])
     frame = frame[~frame.index.duplicated(keep="last")].sort_index()
     frame.index.name = "date"
     if frame.empty:
@@ -58,7 +60,7 @@ def load_arch() -> pd.DataFrame:
 
 
 def load_csv(path: str) -> pd.DataFrame:
-    """CSV with date, high, low, close, volume and optionally vix columns, in any letter case."""
+    """CSV with date, high, low, close, volume and optionally vix, vix9d and vix3m columns."""
     frame = pd.read_csv(path).rename(columns=str.lower)
     return clean(frame.set_index(pd.to_datetime(frame.pop("date"))))
 
@@ -66,9 +68,11 @@ def load_csv(path: str) -> pd.DataFrame:
 def load(source: str) -> pd.DataFrame:
     if source == "yahoo":
         prices = load_yahoo()
-        # Carry the last VIX close over a short gap only.
-        vix = load_yahoo(symbol="^VIX")["close"]
-        return prices.assign(vix=vix.reindex(prices.index).ffill(limit=3))
+        for name, symbol in VIX_SYMBOLS.items():
+            # Carry the last close over a short gap only.
+            closes = load_yahoo(symbol=symbol)["close"]
+            prices[name] = closes.reindex(prices.index).ffill(limit=3)
+        return prices
     if source == "arch":
         return load_arch()
     return load_csv(source)
