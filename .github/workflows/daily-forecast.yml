@@ -2,9 +2,11 @@ name: Daily volatility forecast
 
 on:
   schedule:
-    # After the close in New York, with a second try before the next open. Repeats change nothing.
+    # After the close in New York, with two more tries overnight. Repeats change nothing. GitHub has
+    # started these 5 to 10 hours late, so all are early enough to still land before the next open.
     - cron: "37 22 * * 1-5"
-    - cron: "17 11 * * 1-6"
+    - cron: "47 0 * * 2-6"
+    - cron: "17 3 * * 2-6"
   workflow_dispatch:
 
 permissions:
